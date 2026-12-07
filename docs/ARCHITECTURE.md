@@ -154,7 +154,7 @@ Each kind has a short headline in the content layer ("Couldn't encrypt"). The AP
 
 **Binary results.** Detecting `binaryResult` means matching the backend message text. The exact string is pinned by a test fixture copied from `../Criptografy/app/Cryptography/NonTextResultException.php`.
 
-**Rate limit.** The backend's CORS config exposes no headers, so `Retry-After` is not readable from the browser. The message promises no exact time, and the button re-enables after an estimated 60s. The normalizer reads `Retry-After` whenever it is readable, so exposing it on the backend makes the cooldown exact with no frontend change.
+**Rate limit.** The normalizer reads `Retry-After` whenever the browser can, and the button re-enables after exactly that many seconds. When the header is not readable (a backend without the exposed headers, or a 429 that does not send it), the message promises no exact time and the button re-enables after an estimated 60s. The backend exposes `Retry-After` from PR #4 on, which makes the cooldown exact with no frontend change.
 
 ## 7. Caching
 
@@ -289,7 +289,7 @@ All eight algorithms (`caesar`, `vigenere`, `hill`, `aes-256-gcm`, `sha-256`, `s
 
 ## 14. Deploy
 
-The target is Cloudflare, using its Next.js integration (OpenNext on Workers). Data does not depend on Next's server cache, so the app only needs static pages plus the Next runtime. If the Workers integration does not support Next 16.4 yet, a static export to Cloudflare Pages is the fallback; in that case the About page reads `GET /` on the client once the backend exposes CORS there.
+The target is Cloudflare, using its Next.js integration (OpenNext on Workers). Data does not depend on Next's server cache, so the app only needs static pages plus the Next runtime. If the Workers integration does not support Next 16.4 yet, a static export to Cloudflare Pages is the fallback; in that case the About page reads `GET /` on the client, which the backend allows through CORS from PR #4 on.
 
 Deploy configuration is the last phase of v1. Until the API has a production URL, the deploy stays wired to `NEXT_PUBLIC_API_URL` and documented.
 
@@ -297,6 +297,8 @@ Deploy configuration is the last phase of v1. Until the API has a production URL
 
 Changes that would improve the frontend. They belong in the backend repository and are proposed there, not worked around here.
 
-- Expose `Retry-After` and `X-RateLimit-Remaining` in CORS `exposed_headers`. This gives an exact cooldown, and a warning before the limit is hit.
-- Raise the CORS preflight `max_age` above 0, so each operation costs one request instead of two.
-- Send CORS headers on `GET /`, so the browser can read the API version and status.
+Nothing is pending. Done in backend PR #4:
+
+- `Retry-After`, `X-RateLimit-Limit` and `X-RateLimit-Remaining` are in CORS `exposed_headers`: an exact cooldown, and room for a warning before the limit is hit.
+- The CORS preflight `max_age` is 86400, so each operation costs one request instead of two.
+- `GET /` sends CORS headers, so the browser can read the API version and status.

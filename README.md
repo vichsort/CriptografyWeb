@@ -4,7 +4,7 @@ Web frontend (Next.js) for the **Criptografy API**, an educational REST API for 
 
 A hub for trying out cryptography, in the spirit of CyberChef and Boxentriq, with a calmer, iOS-like interface: pick a goal ("hide a message", "fingerprint a text"), get a result in seconds, and learn what just happened.
 
-Current state: a bare `create-next-app` scaffold (App Router, TypeScript, Tailwind, ESLint). No feature has been built yet.
+Current state: every v1 screen is built (roadmap phases 0–6: home and search, the algorithm workbench, compare by hash, Learn, About the API). Still to do: the deploy (phase 7), end-to-end tests, and a few checks by hand on real devices. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 | Document | What it covers |
 |---|---|
@@ -14,9 +14,18 @@ Current state: a bare `create-next-app` scaffold (App Router, TypeScript, Tailwi
 
 ```bash
 npm install
-npm run dev     # http://localhost:3000
-npm run build
+cp .env.example .env.local   # NEXT_PUBLIC_API_URL, e.g. http://localhost:8000
+npm run dev                  # http://localhost:3000
+```
+
+The checks CI runs on every push and pull request:
+
+```bash
+npm run format:check
+npm run typecheck
 npm run lint
+npm test
+NEXT_PUBLIC_API_URL=http://127.0.0.1:9 npm run build   # the build must never call the API
 ```
 
 > This Next.js version has breaking changes compared to older releases. The guides bundled in `node_modules/next/dist/docs/` are the reference for its APIs.
@@ -72,7 +81,7 @@ Keep the base URL in an environment variable (suggested: `NEXT_PUBLIC_API_URL=ht
 
 ## API contract
 
-All requests and responses are JSON (`Content-Type: application/json`).
+All requests and responses are JSON (`Content-Type: application/json`). The authoritative contract is the backend's OpenAPI spec, `../Criptografy/openapi.yaml`; its examples are checked against the API by the backend's tests. The summary below is what the frontend relies on.
 
 | Method | Path | Body | Success (200) |
 |---|---|---|---|
@@ -87,9 +96,10 @@ All requests and responses are JSON (`Content-Type: application/json`).
 
 Request body rules:
 
-- `algorithm`: required string, an `id` from the catalog.
-- `input`: required string; the empty string `""` is valid. **Whitespace is never trimmed**: leading and trailing spaces are part of the data, in `input` and in the options.
-- `options`: optional JSON object. Only the encryption algorithms use it.
+- `algorithm`: required string, an `id` from the catalog (at most 64 characters).
+- `input`: required string; the empty string `""` is valid. **Whitespace is never trimmed**: leading and trailing spaces are part of the data, in `input` and in the options. At most 65536 characters by default (configurable on the server, counted in characters, not bytes); above that the API returns 422 with `errors.input`.
+- `options`: optional JSON object. Only the encryption algorithms use it. String keys (Vigenère, AES-256-GCM) take at most 256 characters, declared as `maxLength` in their schemas.
+- Bodies larger than the server's `post_max_size` get 413.
 
 ### Algorithm metadata (`GET /api/algorithms`)
 
@@ -131,9 +141,9 @@ Request body rules:
 | id | Category | Options | Notes for the UI |
 |---|---|---|---|
 | `caesar` | encryption | `shift`: integer (required) | Rotates only ASCII letters `A-Z`/`a-z`, keeping their case. Accents, digits, symbols and emoji pass through unchanged. Any integer works (only its value mod 26 matters). |
-| `vigenere` | encryption | `key`: letters only, `^[A-Za-z]+$` (required) | Handles characters like Caesar. Non-letters do **not** advance the key position. The key is case-insensitive. |
+| `vigenere` | encryption | `key`: 1 to 256 letters, `^[A-Za-z]+$` (required) | Handles characters like Caesar. Non-letters do **not** advance the key position. The key is case-insensitive. |
 | `hill` | encryption | `key`: square integer matrix from 2x2 to 6x6, e.g. `[[3,3],[2,5]]` (required) | The output is **uppercase letters only**: spaces, punctuation and accents are removed, and the last block is padded with `X`. So `decrypt(encrypt(x))` returns the normalized text, not `x`. The determinant must be coprime with 26, otherwise the API returns 422 and the message gives the determinant. The ciphertext's letter count must be a multiple of the matrix size. |
-| `aes-256-gcm` | encryption | `key`: any non-empty string (required) | The output is `base64(nonce . tag . ciphertext)` and is **different on every call** (random nonce). A wrong key or an altered ciphertext gives 422 "Decryption failed...". The key is derived with SHA-256, a documented educational simplification. |
+| `aes-256-gcm` | encryption | `key`: any string of 1 to 256 characters (required) | The output is `base64(nonce . tag . ciphertext)` and is **different on every call** (random nonce). A wrong key or an altered ciphertext gives 422 "Decryption failed...". The key is derived with SHA-256, a documented educational simplification. |
 | `sha-256` | hashing | none | 64 lowercase hex characters. |
 | `sha-512` | hashing | none | 128 lowercase hex characters. |
 | `base64` | encoding | none | Encodes the UTF-8 bytes of `input`. Decoding is strict: invalid Base64 gives 422. |
@@ -164,15 +174,18 @@ Request validation errors (422) also carry `errors` per field:
 |---|---|
 | `404` | unknown algorithm id, or unknown route |
 | `405` | wrong HTTP method |
-| `422` | invalid request body; invalid options or key; operation the algorithm does not support; non-UTF-8 result |
+| `413` | body larger than the server's `post_max_size` |
+| `422` | invalid request body (including a field over its length limit); invalid options or key; operation the algorithm does not support; non-UTF-8 result |
 | `429` | rate limit exceeded |
 
 The 422 messages from the algorithms are written for end users and can be shown as they are.
 
 ### CORS and rate limit
 
-- CORS is open (`*`) on `/api/*`, without credentials, so the frontend can call the API straight from the browser on any domain. Do not use `credentials: "include"`.
-- POSTs with a JSON body trigger a CORS preflight (`OPTIONS`). The preflight cache is currently `max_age: 0`, so each operation costs two requests until that is changed in the backend.
+- CORS is open (`*`) on `/api/*` and `GET /`, without credentials, so the frontend can call the API straight from the browser on any domain. Do not use `credentials: "include"`.
+- POSTs with a JSON body trigger a CORS preflight (`OPTIONS`). The backend lets the browser cache it for a day (`max_age: 86400`; browsers cap it, Chromium at 2 hours), so most operations cost a single request.
+- `Retry-After`, `X-RateLimit-Limit` and `X-RateLimit-Remaining` are exposed, so the browser can read the exact cooldown after a 429.
+- The three CORS points above arrive with backend PR #4 (`GET /` CORS, preflight cache, exposed headers). Until it is merged and deployed, the API behaves as before: no CORS on `GET /`, `max_age: 0`, no exposed headers. The frontend works either way.
 - Rate limit: **60 requests per minute per client IP** on `/api/*` (configurable on the server). Above that the API returns 429. Avoid sending a request on every keystroke; debounce, or use an explicit button.
 
 ---

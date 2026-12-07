@@ -25,13 +25,13 @@ The structure and rules behind each item are in [ARCHITECTURE.md](ARCHITECTURE.m
 
 ## Phase 0: Tooling
 
-- [ ] **Project layout and test setup**
+- [x] **Project layout and test setup**
   - Move `app/` to `src/app/`, with `@/*` → `./src/*`.
   - TypeScript `strict`, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`.
   - Vitest, Testing Library and jsdom, with MSW mocking the API at `http://api.test`.
   - Prettier, and `.env.example` with `NEXT_PUBLIC_API_URL`.
   - GitHub Actions CI: format check, typecheck, lint, tests, and a production build against an unreachable API.
-- [ ] **Enforced boundaries** (A§4)
+- [x] **Enforced boundaries** (A§4)
   - ESLint boundaries between layers.
   - `fetch` only in `data/http`, and `localStorage` only in `data/persistence`.
   - No React in `domain`.
@@ -40,78 +40,78 @@ The structure and rules behind each item are in [ARCHITECTURE.md](ARCHITECTURE.m
 
 ## Phase 1: Domain and data
 
-- [ ] **Typed config.** `NEXT_PUBLIC_API_URL` is parsed and validated, and fails loudly when it is missing.
-- [ ] **Domain** (A§2, A§7)
+- [x] **Typed config.** `NEXT_PUBLIC_API_URL` is parsed and validated, and fails loudly when it is missing.
+- [x] **Domain** (A§2, A§7)
   - Types for algorithms, families, operations and requests.
   - The `AppError` union.
   - The family → operations → endpoint mapping.
   - The determinism rule: AES encryption is never deterministic, and unknown algorithms are not either.
   - Hill determinant and invertibility mod 26.
-- [ ] **HTTP transport** (A§5, A§6)
+- [x] **HTTP transport** (A§5, A§6)
   - Timeout of about 75s, cancellation, and a "waking" signal after about 3s.
   - Fire-and-forget warm-up ping.
   - No retry for answered POSTs, one retry on network failure.
   - Every HTTP failure normalized into an `AppError`.
-- [ ] **API client**
+- [x] **API client**
   - Zod-validated catalog, operations and status.
   - The non-UTF-8 result is detected as `binaryResult`.
   - Fixtures captured from the real API.
   - Input and options are sent byte-for-byte.
-- [ ] **Persistence** (A§8)
+- [x] **Persistence** (A§8)
   - A validated storage adapter with versioned `cw:v1:*` keys.
   - Preferences: theme, sidebar collapsed, open families.
   - Safe fallbacks for missing, malformed or throwing storage.
-- [ ] **Cache** (A§7)
+- [x] **Cache** (A§7)
   - TanStack Query client and per-resource policies.
   - The catalog persisted to `localStorage`, filtered to the catalog only, with a version buster and a 7-day max age.
   - Deterministic results memoized in memory.
   - A global in-flight state.
-- [ ] **Content layer** (A§9)
+- [x] **Content layer** (A§9)
   - English copy for families, algorithms, options, notes, operations (labels and gerunds), errors and UI strings.
   - The join between catalog and content, including generic presentation for unknown algorithms.
-- [ ] **Search.** Accent- and case-insensitive, matching titles, names and synonyms.
+- [x] **Search.** Accent- and case-insensitive, matching titles, names and synonyms.
 
 ## Phase 2: Design system
 
-- [ ] **Tokens and themes** (D§2–D§5)
+- [x] **Tokens and themes** (D§2–D§5)
   - Spacing, text styles, colors, materials, radii, durations and springs.
   - Light and dark token sets, with themed scrollbars, form controls and browser chrome.
   - Inter and JetBrains Mono as fallbacks.
   - A theme script that prevents any flash on load.
-- [ ] **Action and display primitives** (D§6)
+- [x] **Action and display primitives** (D§6)
   - Button (four variants, iOS-style loading with gerund, fixed width).
   - ActivityIndicator, GlassCard, ListRow, IconTile, InlineMessage, Skeleton.
-- [ ] **Input and disclosure primitives** (D§6)
+- [x] **Input and disclosure primitives** (D§6)
   - TextField (with a secret mode), auto-growing TextArea, NumberStepper.
   - SegmentedControl, Accordion, SearchField, ThemeToggle.
   - MatrixEditor, from 2×2 to 6×6.
-- [ ] **Top progress bar** (D§6). Shows after 150ms, trickles toward 85%, completes and fades. Static under reduced motion.
+- [x] **Top progress bar** (D§6). Shows after 150ms, trickles toward 85%, completes and fades. Static under reduced motion.
 
 ## Phase 3: Shell and home
 
-- [ ] **App shell** (D§8)
+- [x] **App shell** (D§8)
   - Fixed header with nav.
   - Persistent, collapsible sidebar at ≥ 1024px.
   - Full-screen overlay on mobile, as a modal dialog with a focus trap and scroll lock.
   - Light/dark toggle with view-transition crossfade.
   - Progress bar wired to in-flight requests.
-- [ ] **Sidebar content** (D§9)
+- [x] **Sidebar content** (D§9)
   - Search, Home, and family accordions with counts.
   - Mobile-only nav rows.
   - Theme toggle in the footer.
   - Search opens matching families and restores their state when cleared.
-- [ ] **Home and `/algorithms`** (D§9)
+- [x] **Home and `/algorithms`** (D§9)
   - Date line, rendered on the client so it is never the build date.
   - "What are we doing today?", search with result count and empty state.
   - Three family cards, with animated filtering.
 
 ## Phase 4: Workbench
 
-- [ ] **Options form** (A§11)
+- [x] **Options form** (A§11)
   - A widget registry from JSON Schema: integer, pattern, secret, matrix, and a JSON fallback for unknown shapes.
   - AJV validation.
   - Live Hill determinant feedback.
-- [ ] **Algorithm screen** (D§9, A§6)
+- [x] **Algorithm screen** (D§9, A§6)
   - Header with name, security level and "Key required".
   - Mode switch synced with `?mode=`.
   - Input that preserves whitespace.
@@ -123,20 +123,20 @@ The structure and rules behind each item are in [ARCHITECTURE.md](ARCHITECTURE.m
 
 ## Phase 5: Extra screens
 
-- [ ] **Compare two texts by hash.** SHA-256 on both sides, with a match/mismatch verdict.
-- [ ] **Learn.** The article list, and "Encoding is not encryption".
-- [ ] **About the API**
+- [x] **Compare two texts by hash.** SHA-256 on both sides, with a match/mismatch verdict.
+- [x] **Learn.** The article list, and "Encoding is not encryption".
+- [x] **About the API**
   - What the API is, its contract, its quality bar, and source links.
   - Live status and version, streamed from the server with a short timeout. It shows "unavailable" while the API sleeps.
 
 ## Phase 6: Polish
 
-- [ ] **Route transitions and platform details** (D§7, D§10)
+- [x] **Route transitions and platform details** (D§7, D§10)
   - View transitions between routes.
   - Safe areas, `100dvh`, hover only on hover-capable devices.
   - The keyboard never hides Run or the result.
   - Web manifest and app icons.
-- [ ] **Audits**
+- [ ] **Audits** (partly done: hover styles are confirmed to sit inside `@media (hover: hover)` in the built CSS. Still to check by hand: contrast measurements on glass, the reduced-transparency look, a route transition from a scrolled page, the theme toggle crossfade, and a real iOS Safari session.)
   - Reduced motion and reduced transparency.
   - AA contrast on glass in both themes.
   - Real iOS Safari check.

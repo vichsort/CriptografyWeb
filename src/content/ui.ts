@@ -34,6 +34,7 @@ export const form = {
   required: "This can't be empty.",
   invalidJson: 'Enter valid JSON.',
   mismatch: "This doesn't match the expected format.",
+  tooLong: (limit: number) => `Use at most ${limit} characters.`,
   reveal: 'Show',
   matrixFeedback: (determinant: number, residue: number, gcd: number) =>
     `det(K) = ${determinant} · gcd(${residue}, 26) = ${gcd}${gcd === 1 ? ' ✓ invertible' : ''}`,

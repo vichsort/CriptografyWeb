@@ -40,7 +40,8 @@
             "type": "string",
             "title": "Key",
             "description": "Keyword made only of letters (A-Z, case-insensitive), repeated along the text.",
-            "pattern": "^[A-Za-z]+$"
+            "pattern": "^[A-Za-z]+$",
+            "maxLength": 256
           }
         },
         "required": ["key"],
@@ -95,7 +96,8 @@
             "type": "string",
             "title": "Key",
             "description": "Any non-empty string. It is turned into a 256-bit key with SHA-256, a deliberate simplification: real systems should use a proper KDF.",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 256
           }
         },
         "required": ["key"],

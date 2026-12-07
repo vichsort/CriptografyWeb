@@ -48,6 +48,9 @@ function messageFor(error: ErrorObject, atRoot: boolean): string {
     case 'minLength':
       if (params.limit === 1) return form.required;
       break;
+    case 'maxLength':
+      if (typeof params.limit === 'number') return form.tooLong(params.limit);
+      break;
   }
   const text = error.message ?? form.mismatch;
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;

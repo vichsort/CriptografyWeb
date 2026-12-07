@@ -45,6 +45,21 @@ describe('validateOptions', () => {
     );
   });
 
+  it('says how many characters a too-long key may have', () => {
+    expect(
+      validateOptions(schema({ key: { type: 'string', maxLength: 256 } }), {
+        key: 'a'.repeat(257),
+      }),
+    ).toEqual({ key: 'Use at most 256 characters.' });
+  });
+
+  it('counts characters, not UTF-16 units, as the API does', () => {
+    // Four emoji: four characters, eight UTF-16 code units.
+    expect(
+      validateOptions(schema({ key: { type: 'string', maxLength: 4 } }), { key: '🔑🔑🔑🔑' }),
+    ).toEqual({});
+  });
+
   it('keeps an error that names no option, under the form-level key', () => {
     const atLeastOne: OptionsSchema = {
       type: 'object',
